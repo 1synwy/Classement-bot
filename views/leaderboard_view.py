@@ -59,6 +59,34 @@ def _format_duration(seconds: int, *, exact: bool = True) -> str:
     return f"{secs}s"
 
 
+def _format_duration_words(seconds: int) -> str:
+    total = max(0, int(seconds))
+    hours, remainder = divmod(total, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    parts = []
+    for value, singular, plural in (
+        (hours, "heure", "heures"),
+        (minutes, "minute", "minutes"),
+        (seconds, "seconde", "secondes"),
+    ):
+        if value:
+            parts.append(f"{value} {singular if value == 1 else plural}")
+    if not parts:
+        return "0 seconde"
+    if len(parts) == 1:
+        return parts[0]
+    return f"{', '.join(parts[:-1])} et {parts[-1]}"
+
+
+def _period_title(period: str) -> str:
+    return {
+        "day": "Journalier",
+        "week": "Hebdomadaire",
+        "month": "Mensuel",
+        "all": "Global",
+    }[period]
+
+
 def _date_label(period: str, now: datetime) -> str:
     local_now = now.astimezone(PARIS)
     if period == "all":
@@ -268,6 +296,11 @@ class LeaderboardView(discord.ui.LayoutView):
 
     def _build(self) -> None:
         panel = container()
+        if self.static:
+            self._build_static(panel)
+            self.add_item(panel)
+            return
+
         if self.rows:
             summary = (
                 "## Classement vocal\n"
@@ -383,6 +416,74 @@ class LeaderboardView(discord.ui.LayoutView):
                 )
             )
         self.add_item(panel)
+
+    def _build_static(self, panel: discord.ui.Container) -> None:
+        count = len(self.rows)
+        panel.add_item(
+            discord.ui.TextDisplay(
+                "## Classement vocal\n"
+                f"**{_period_title(self.period)}** ・ `{count} "
+                f"{'participant' if count == 1 else 'participants'}`"
+            )
+        )
+        panel.add_item(discord.ui.Separator(spacing=THEME.separator_spacing))
+
+        for position, (user_id, seconds) in enumerate(self.rows[:3], start=1):
+            member = self.guild.get_member(user_id) if self.guild else None
+            cached_user = self.bot.get_user(user_id)
+            avatar_url = (
+                member.display_avatar.url
+                if member is not None
+                else cached_user.display_avatar.url
+                if cached_user is not None
+                else f"https://cdn.discordapp.com/embed/avatars/{(user_id >> 22) % 6}.png"
+            )
+            panel.add_item(
+                discord.ui.Section(
+                    discord.ui.TextDisplay(
+                        f"`{position:02d}` **<@{user_id}>**\n"
+                        f"-# ⤷ {_format_duration_words(seconds)}"
+                    ),
+                    accessory=discord.ui.Thumbnail(avatar_url),
+                )
+            )
+
+        remaining = self.rows[3:PAGE_SIZE]
+        if remaining:
+            panel.add_item(
+                discord.ui.Separator(spacing=THEME.separator_spacing)
+            )
+            panel.add_item(
+                discord.ui.TextDisplay(
+                    "\n".join(
+                        f"`{position:02d}` <@{user_id}> ⤷ "
+                        f"`{_format_duration(seconds)}`"
+                        for position, (user_id, seconds) in enumerate(
+                            remaining, start=4
+                        )
+                    )
+                )
+            )
+
+        panel.add_item(discord.ui.Separator(spacing=THEME.separator_spacing))
+        information = [
+            f"**Informations**\n"
+            f"⤷ Temps cumulé : "
+            f"`{_format_duration(sum(seconds for _, seconds in self.rows), exact=False)}`"
+        ]
+        reset_timestamp = _next_reset_timestamp(self.period, self.now)
+        if reset_timestamp is not None:
+            information.append(
+                f"⤷ Réinitialisation : <t:{reset_timestamp}:R>"
+            )
+        information.extend(
+            (
+                f"⤷ Actualisation : <t:{int(self.now.timestamp())}:R>",
+                "",
+                "-# Utilisez `'rank` pour consulter votre position.",
+            )
+        )
+        panel.add_item(discord.ui.TextDisplay("\n".join(information)))
 
     async def _configured_options(self, guild_id: int) -> tuple[str, bool]:
         row = await self.bot.db.fetchone(

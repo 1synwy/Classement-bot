@@ -13,19 +13,24 @@ from views.leaderboard_view import (
     LeaderboardButton,
     LeaderboardPeriodSelect,
     LeaderboardView,
+    _format_duration_words,
 )
 
 
-def _sample_view(*, static: bool) -> LeaderboardView:
+def _sample_view(*, static: bool, period: str = "week") -> LeaderboardView:
     rows = [(user_id, user_id * 3600) for user_id in range(1, 14)]
     names = {user_id: f"Member {user_id}" for user_id in range(1, 14)}
+    cached_members = {}
     guild = cast(
-        discord.Guild, SimpleNamespace(id=987, icon=None)
+        discord.Guild,
+        SimpleNamespace(
+            id=987, icon=None, get_member=cached_members.get
+        ),
     )
     return LeaderboardView(
-        SimpleNamespace(),
+        SimpleNamespace(get_user={}.get),
         guild,
-        "week",
+        period,
         rows,
         names,
         permanent=True,
@@ -48,12 +53,39 @@ def test_permanent_lb_is_static_and_shows_only_ten_of_all_ranked_members() -> No
         isinstance(child, (discord.ui.Button, discord.ui.Select))
         for child in children
     )
-    assert "**Participants** `13`" in rendered
-    assert "**Temps cumulé** `91h 0m`" in rendered
-    assert "`01` **Member 1**" in rendered
-    assert "`10` Member 10" in rendered
+    assert "**Hebdomadaire** ・ `13 participants`" in rendered
+    assert "⤷ Temps cumulé : `91h 0m`" in rendered
+    assert "`01` **<@1>**" in rendered
+    assert "-# ⤷ 1 heure" in rendered
+    assert "`02` **<@2>**" in rendered
+    assert "`03` **<@3>**" in rendered
+    assert "`04` <@4> ⤷ `4h 00m 00s`" in rendered
+    assert "`10` <@10>" in rendered
     assert "`11` " not in rendered
     assert "`12` " not in rendered
+    assert "Utilisez `'rank`" in rendered
+    assert sum(isinstance(child, discord.ui.Section) for child in children) == 3
+    assert sum(isinstance(child, discord.ui.Separator) for child in children) == 3
+
+
+def test_static_global_period_hides_reset_and_french_duration_pluralizes() -> None:
+    view = _sample_view(static=True, period="all")
+    displays = [
+        child.content
+        for child in view.walk_children()
+        if isinstance(child, discord.ui.TextDisplay)
+    ]
+    rendered = "\n".join(displays)
+
+    assert "**Global** ・ `13 participants`" in rendered
+    assert "Réinitialisation" not in rendered
+    assert _format_duration_words(3600) == "1 heure"
+    assert _format_duration_words(60) == "1 minute"
+    assert _format_duration_words(1) == "1 seconde"
+    assert (
+        _format_duration_words(48 * 3600 + 32 * 60 + 14)
+        == "48 heures, 32 minutes et 14 secondes"
+    )
 
 
 def test_top_view_keeps_its_period_select_and_buttons() -> None:
