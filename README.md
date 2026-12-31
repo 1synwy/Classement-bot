@@ -50,6 +50,18 @@ Ou double-cliquez sur `start.bat`.
 
 Sur un PC Windows, créez une tâche planifiée configurée pour ouvrir `start.bat` au démarrage avec une session utilisateur active. Pour un serveur Linux/Windows distant, exécutez le bot dans un service système ou via Docker/systemd, avec redémarrage automatique. Ne stockez jamais le token dans le code.
 
+### Mise à jour depuis Discord sur Bot-Hosting
+
+La commande administrateur `'upd` demande le redémarrage du déploiement via l'API Bot-Hosting. Pour que ce redémarrage récupère le code modifié dans VS Code :
+
+1. Publiez le projet dans un dépôt GitHub et reliez ce dépôt à votre déploiement Bot-Hosting.
+2. Activez **Pull automatically at every restart** dans les réglages GitHub du déploiement.
+3. Dans **Settings → Developer → API keys**, créez une clé limitée au droit `deployments:power`.
+4. Ajoutez `BH_API_KEY` et `BH_DEPLOYMENT_ID` aux variables d'environnement secrètes du déploiement Bot-Hosting. Ne publiez jamais la clé API dans GitHub.
+5. Après avoir modifié le code dans VS Code, faites un commit et un push vers la branche reliée au déploiement, puis lancez `'upd` dans le serveur Discord.
+
+L'envoi sur GitHub seul ne déploie pas le changement. En cas d'expiration de la requête pendant le redémarrage, vérifiez l'état du déploiement dans le panel avant de relancer la commande.
+
 ## Sauvegardes
 
 La base SQLite se trouve dans `data/voice.db`. `'backup` crée une archive ZIP. Les sauvegardes automatiques quotidiennes sont conservées avec les sept plus récentes.

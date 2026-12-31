@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 
 import aiosqlite
@@ -6,6 +7,7 @@ import discord
 from discord.ext import commands
 
 from services.backups import create_backup
+from services.bot_hosting import BotHostingError, restart_deployment
 from views.admin_panel import AdminPanelView
 from views.confirmation import ConfirmationView
 from views.records_view import RecordAnnouncementConfigView
@@ -172,6 +174,37 @@ class AdministrationCog(commands.Cog):
         if cog:
             await cog.refresh_guild(ctx.guild)
         await ctx.send("Classement actualisé.")
+
+    @commands.command(name="upd")
+    @commands.guild_only()
+    @commands.has_permissions(administrator=True)
+    @commands.cooldown(1, 30, commands.BucketType.user)
+    async def update_hosted_bot(self, ctx: commands.Context) -> None:
+        api_key = os.getenv("BH_API_KEY")
+        deployment_id = os.getenv("BH_DEPLOYMENT_ID")
+        if not api_key or not deployment_id:
+            await ctx.send(
+                "La mise à jour Bot-Hosting n'est pas configurée. "
+                "Ajoutez BH_API_KEY et BH_DEPLOYMENT_ID aux variables "
+                "d'environnement du bot."
+            )
+            return
+
+        status_message = await ctx.send(
+            "J'envoie la demande de redémarrage à Bot-Hosting..."
+        )
+        try:
+            await restart_deployment(api_key, deployment_id)
+        except BotHostingError as error:
+            await status_message.edit(content=str(error))
+            return
+        await status_message.edit(
+            content=(
+                "Demande acceptée par Bot-Hosting. Le déploiement redémarre "
+                "et récupérera la dernière version GitHub si "
+                "« Pull automatically at every restart » est activé."
+            )
+        )
 
     @commands.command(name="backup")
     @commands.guild_only()
