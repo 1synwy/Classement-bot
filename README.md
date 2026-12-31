@@ -46,6 +46,14 @@ Ou double-cliquez sur `start.bat`.
 3. Les boutons persistants sont enregistrés automatiquement.
 4. Toutes les commandes utilisent exactement une apostrophe comme préfixe.
 
+## Personnalisation du profil du bot
+
+Le propriétaire du bot peut ouvrir le panneau avec `'custom`. Il permet de
+modifier le nom global, la photo de profil et, si l'API Discord l'autorise pour
+votre application, la bannière. Les changements d'image sont prévisualisés et
+ne sont appliqués qu'après confirmation. Les restrictions et limites de
+fréquence de Discord restent applicables.
+
 ## Hébergement 24 h/24
 
 Sur un PC Windows, créez une tâche planifiée configurée pour ouvrir `start.bat` au démarrage avec une session utilisateur active. Pour un serveur Linux/Windows distant, exécutez le bot dans un service système ou via Docker/systemd, avec redémarrage automatique. Ne stockez jamais le token dans le code.

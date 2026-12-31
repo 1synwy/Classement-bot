@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 CATEGORIES = {
     "statistics": ("Statistiques", "Consultez votre activité vocale."),
     "leaderboards": ("Classements", "Découvrez les différents classements."),
-    "administration": ("Administration", "Gérez les paramètres du serveur."),
+    "administration": ("Administration", "Gérez les commandes accessibles à votre compte."),
 }
 
 
@@ -29,7 +29,7 @@ class HelpCategorySelect(discord.ui.Select):
         options.extend(
             discord.SelectOption(label=label, value=value, description=description)
             for value, (label, description) in CATEGORIES.items()
-            if value != "administration" or parent.is_admin
+            if value != "administration" or parent.is_admin or parent.is_owner
         )
         options.append(
             discord.SelectOption(
@@ -57,6 +57,7 @@ class HelpLayout(discord.ui.LayoutView):
         bot,
         owner_id: int,
         is_admin: bool,
+        is_owner: bool = False,
         requester_name: str = "membre",
         command_count: int = 0,
         additional_admin_count: int = 0,
@@ -66,6 +67,7 @@ class HelpLayout(discord.ui.LayoutView):
         self.bot = bot
         self.owner_id = owner_id
         self.is_admin = is_admin
+        self.is_owner = is_owner
         self.requester_name = requester_name
         self.command_count = command_count
         self.additional_admin_count = additional_admin_count
@@ -77,7 +79,7 @@ class HelpLayout(discord.ui.LayoutView):
     def category_count(self) -> int:
         return sum(
             1 for category in CATEGORIES
-            if category != "administration" or self.is_admin
+            if category != "administration" or self.is_admin or self.is_owner
         )
 
     def banner_upload(self) -> discord.File | None:
@@ -97,7 +99,9 @@ class HelpLayout(discord.ui.LayoutView):
             self._statistics_page(box)
         elif self.category == "leaderboards":
             self._leaderboards_page(box)
-        elif self.category == "administration" and self.is_admin:
+        elif self.category == "administration" and (
+            self.is_admin or self.is_owner
+        ):
             self._administration_page(box)
         else:
             self.category = "home"
@@ -126,11 +130,16 @@ class HelpLayout(discord.ui.LayoutView):
             "-# Retrouvez les membres les plus actifs.\n"
             "`'top` `'top day` `'top week` `'top month` `'top all`",
         ]
-        if self.is_admin:
+        if self.is_admin or self.is_owner:
+            admin_commands = []
+            if self.is_admin:
+                admin_commands.extend(("`'config`", "`'refresh`", "`'backup`"))
+            if self.is_owner:
+                admin_commands.append("`'custom`")
             content.append(
                 "**Administration**\n"
-                "-# Gérez les paramètres de votre serveur.\n"
-                f"`'config` `'refresh` `'backup` `+{self.additional_admin_count}`"
+                "-# Gérez les paramètres accessibles depuis votre compte.\n"
+                f"{' '.join(admin_commands)} `+{self.additional_admin_count}`"
             )
         box.add_item(components.text("\n".join(content)))
 
@@ -162,6 +171,17 @@ class HelpLayout(discord.ui.LayoutView):
         )
 
     def _administration_page(self, box: discord.ui.Container) -> None:
+        if not self.is_admin:
+            box.add_item(
+                components.text(
+                    "## Administration\n"
+                    "-# Commandes réservées au propriétaire du bot.\n"
+                    "`'custom`\n"
+                    "Ouvre le panneau de personnalisation du profil global."
+                )
+            )
+            return
+
         box.add_item(
             components.text(
                 "## Administration\n"
@@ -184,6 +204,15 @@ class HelpLayout(discord.ui.LayoutView):
                 "Retire une durée des statistiques globales, sans passer sous zéro."
             )
         )
+        if self.is_owner:
+            box.add_item(theme.separator())
+            box.add_item(
+                components.text(
+                    "**Profil global du bot**\n"
+                    "`'custom`\n"
+                    "Personnalise le nom, la photo de profil et la bannière du bot."
+                )
+            )
         box.add_item(theme.separator())
         box.add_item(
             components.text(
@@ -219,10 +248,16 @@ class HelpLayout(discord.ui.LayoutView):
             except discord.HTTPException:
                 log.exception("Impossible de supprimer le panneau d'aide.")
             return
+        is_owner = False
+        if category == "administration":
+            try:
+                is_owner = await self.bot.is_owner(interaction.user)
+            except (discord.HTTPException, discord.RateLimited):
+                log.exception("Impossible de vérifier le propriétaire dans le panneau d'aide.")
         if category == "administration" and not (
             isinstance(interaction.user, discord.Member)
             and interaction.user.guild_permissions.administrator
-        ):
+        ) and not is_owner:
             await interaction.response.send_message(
                 "La catégorie Administration est réservée aux administrateurs.",
                 ephemeral=True,
@@ -240,14 +275,20 @@ class HelpLayout(discord.ui.LayoutView):
             isinstance(interaction.user, discord.Member)
             and interaction.user.guild_permissions.administrator
         )
+        try:
+            is_owner = await self.bot.is_owner(interaction.user)
+        except (discord.HTTPException, discord.RateLimited):
+            log.exception("Impossible de vérifier le propriétaire dans le panneau d'aide.")
+            is_owner = False
         new_view = HelpLayout(
             self.bot,
             self.owner_id,
             is_admin,
-            self.requester_name,
-            self.command_count,
-            self.additional_admin_count,
-            category,
+            is_owner=is_owner,
+            requester_name=self.requester_name,
+            command_count=self.command_count,
+            additional_admin_count=self.additional_admin_count,
+            category=category,
         )
         new_view.message = interaction.message
         try:

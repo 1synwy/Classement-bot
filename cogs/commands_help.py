@@ -1,7 +1,12 @@
+import logging
+
 import discord
 from discord.ext import commands
 
 from ui.help_view import HelpLayout
+
+
+log = logging.getLogger(__name__)
 
 
 STATISTICS_COMMANDS = {"voc", "compare", "history", "record", "rank"}
@@ -14,6 +19,7 @@ ADDITIONAL_ADMIN_COMMANDS = {
     "setleaderboard", "addleaderboardtime", "removetime", "resetuser",
     "resetday", "resetweek", "resetmonth", "resetall", "setrecord",
 }
+OWNER_COMMANDS = {"custom"}
 
 
 async def available_commands(bot, ctx: commands.Context) -> set[str]:
@@ -29,16 +35,25 @@ async def available_commands(bot, ctx: commands.Context) -> set[str]:
     return available
 
 
-def help_command_count(available: set[str], is_admin: bool) -> int:
+def help_command_count(
+    available: set[str], is_admin: bool, is_owner: bool = False
+) -> int:
     member_commands = STATISTICS_COMMANDS | {"top"}
     count = sum(5 if name == "top" else 1 for name in member_commands & available)
     if is_admin:
         count += len(ADMIN_COMMANDS & available)
+    if is_owner:
+        count += len(OWNER_COMMANDS & available)
     return count
 
 
-def additional_admin_command_count(available: set[str]) -> int:
-    return len(ADDITIONAL_ADMIN_COMMANDS & available)
+def additional_admin_command_count(
+    available: set[str], is_owner: bool = False
+) -> int:
+    extra_commands = ADDITIONAL_ADMIN_COMMANDS.copy()
+    if is_owner:
+        extra_commands.update(OWNER_COMMANDS)
+    return len(extra_commands & available)
 
 
 class CommandsHelpCog(commands.Cog):
@@ -52,10 +67,17 @@ class CommandsHelpCog(commands.Cog):
             and isinstance(ctx.author, discord.Member)
             and ctx.author.guild_permissions.administrator
         )
+        try:
+            is_owner = await self.bot.is_owner(ctx.author)
+        except (discord.HTTPException, discord.RateLimited):
+            log.exception("Impossible de vérifier le propriétaire dans l'aide.")
+            is_owner = False
         available = await available_commands(self.bot, ctx)
-        command_count = help_command_count(available, is_admin)
+        command_count = help_command_count(available, is_admin, is_owner)
         additional_admin_count = (
-            additional_admin_command_count(available) if is_admin else 0
+            additional_admin_command_count(available, is_owner)
+            if is_admin or is_owner
+            else 0
         )
 
         requester_name = getattr(ctx.author, "display_name", ctx.author.name)
@@ -63,6 +85,7 @@ class CommandsHelpCog(commands.Cog):
             self.bot,
             ctx.author.id,
             is_admin,
+            is_owner=is_owner,
             requester_name=requester_name,
             command_count=command_count,
             additional_admin_count=additional_admin_count,

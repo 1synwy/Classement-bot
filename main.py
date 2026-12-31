@@ -43,6 +43,7 @@ class VoiceStatsBot(commands.Bot):
         for cog in (
             "cogs.voice",
             "cogs.leaderboard",
+            "cogs.customization",
             "cogs.statistics",
             "cogs.administration",
             "cogs.rewards",
