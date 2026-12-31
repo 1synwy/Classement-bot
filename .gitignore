@@ -7,30 +7,13 @@ logs/*.log
 data/*.db
 backups/*.zip
 
-# Déploiement
-bot-hosting-deploy.zip
-bot-hosting-deploy/
-
-# Données et aperçus
-data/
-preview/
-backups/
-logs/
-
-# Secrets
 .env
 .env.*
-!.env.example
-
-# Bases de données
 *.db
 *.db-*
-*.sqlite
-*.sqlite3
-*.sqlite3-*
-
-# Python
+*.sqlite*
+data/
+backups/
+logs/
 __pycache__/
 *.pyc
-.venv/
-venv/
