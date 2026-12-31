@@ -228,6 +228,7 @@ class LeaderboardView(discord.ui.LayoutView):
         *,
         owner_id: int | None = None,
         permanent: bool = False,
+        static: bool = False,
         show_server_icon: bool = True,
         register_all: bool = False,
         lock: asyncio.Lock | None = None,
@@ -243,6 +244,7 @@ class LeaderboardView(discord.ui.LayoutView):
         self.page = max(0, page)
         self.owner_id = owner_id
         self.permanent = permanent
+        self.static = static
         self.show_server_icon = show_server_icon
         self.lock = lock or asyncio.Lock()
         self.now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -357,28 +359,29 @@ class LeaderboardView(discord.ui.LayoutView):
         )
         panel.add_item(discord.ui.Separator(spacing=THEME.separator_spacing))
         panel.add_item(discord.ui.TextDisplay("\n".join(footer_items)))
-        panel.add_item(discord.ui.ActionRow(LeaderboardPeriodSelect(self)))
-        if self.page_count > 1 or (self.permanent and self.guild is None):
+        if not self.static:
+            panel.add_item(discord.ui.ActionRow(LeaderboardPeriodSelect(self)))
+            if self.page_count > 1 or (self.permanent and self.guild is None):
+                panel.add_item(
+                    discord.ui.ActionRow(
+                        LeaderboardButton(
+                            self, "prev", "Précédent", disabled=self.page == 0
+                        ),
+                        LeaderboardPageIndicator(self.page, self.page_count),
+                        LeaderboardButton(
+                            self,
+                            "next",
+                            "Suivant",
+                            disabled=self.page == self.page_count - 1,
+                        ),
+                    )
+                )
             panel.add_item(
                 discord.ui.ActionRow(
-                    LeaderboardButton(
-                        self, "prev", "Précédent", disabled=self.page == 0
-                    ),
-                    LeaderboardPageIndicator(self.page, self.page_count),
-                    LeaderboardButton(
-                        self,
-                        "next",
-                        "Suivant",
-                        disabled=self.page == self.page_count - 1,
-                    ),
+                    LeaderboardButton(self, "me", "Mon classement"),
+                    LeaderboardButton(self, "refresh", "Actualiser"),
                 )
             )
-        panel.add_item(
-            discord.ui.ActionRow(
-                LeaderboardButton(self, "me", "Mon classement"),
-                LeaderboardButton(self, "refresh", "Actualiser"),
-            )
-        )
         self.add_item(panel)
 
     async def _configured_options(self, guild_id: int) -> tuple[str, bool]:
@@ -560,6 +563,7 @@ async def build_leaderboard_view(
     *,
     owner_id: int | None = None,
     permanent: bool = False,
+    static: bool = False,
     show_server_icon: bool = True,
     lock: asyncio.Lock | None = None,
 ) -> LeaderboardView:
@@ -579,6 +583,7 @@ async def build_leaderboard_view(
         page,
         owner_id=owner_id,
         permanent=permanent,
+        static=static,
         show_server_icon=show_server_icon,
         lock=lock,
     )

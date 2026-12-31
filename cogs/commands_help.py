@@ -13,10 +13,10 @@ STATISTICS_COMMANDS = {"voc", "compare", "history", "record", "rank"}
 ADMIN_COMMANDS = {
     "config", "setleaderboard", "addleaderboardtime", "removetime", "resetuser",
     "resetall", "resetday", "resetweek", "resetmonth", "refresh", "backup",
-    "setrecord",
+    "setrecord", "lb",
 }
 ADDITIONAL_ADMIN_COMMANDS = {
-    "setleaderboard", "addleaderboardtime", "removetime", "resetuser",
+    "setleaderboard", "lb", "addleaderboardtime", "removetime", "resetuser",
     "resetday", "resetweek", "resetmonth", "resetall", "setrecord",
 }
 OWNER_COMMANDS = {"custom"}
@@ -42,6 +42,8 @@ def help_command_count(
     count = sum(5 if name == "top" else 1 for name in member_commands & available)
     if is_admin:
         count += len(ADMIN_COMMANDS & available)
+    elif is_owner:
+        count += len({"lb"} & available)
     if is_owner:
         count += len(OWNER_COMMANDS & available)
     return count
@@ -53,6 +55,7 @@ def additional_admin_command_count(
     extra_commands = ADDITIONAL_ADMIN_COMMANDS.copy()
     if is_owner:
         extra_commands.update(OWNER_COMMANDS)
+    extra_commands.discard("custom")
     return len(extra_commands & available)
 
 

@@ -46,6 +46,15 @@ Ou double-cliquez sur `start.bat`.
 3. Les boutons persistants sont enregistrés automatiquement.
 4. Toutes les commandes utilisent exactement une apostrophe comme préfixe.
 
+## Classement permanent
+
+Les administrateurs et le propriétaire du bot peuvent installer ou déplacer le
+classement avec `'lb`, `'lb #salon` ou `'lb #salon day|week|month|all`.
+`'lb day|week|month|all` choisit une période dans le salon courant. Utilisez
+`'lb refresh` pour forcer une actualisation ou `'lb remove` pour le retirer.
+Le classement est actualisé par la tâche existante toutes les 60 secondes et
+sa configuration est conservée dans SQLite.
+
 ## Personnalisation du profil du bot
 
 Le propriétaire du bot peut ouvrir le panneau avec `'custom`. Il permet de

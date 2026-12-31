@@ -175,7 +175,13 @@ class HelpLayout(discord.ui.LayoutView):
             box.add_item(
                 components.text(
                     "## Administration\n"
-                    "-# Commandes réservées au propriétaire du bot.\n"
+                    "-# Commandes accessibles au propriétaire du bot.\n"
+                    "**Classement permanent**\n"
+                    "`'lb [#salon] [day|week|month|all]`\n"
+                    "Installe ou déplace le classement permanent.\n"
+                    "`'lb remove` / `'lb refresh`\n"
+                    "Retire ou actualise le classement permanent.\n"
+                    "**Profil global**\n"
                     "`'custom`\n"
                     "Ouvre le panneau de personnalisation du profil global."
                 )
@@ -189,6 +195,10 @@ class HelpLayout(discord.ui.LayoutView):
                 "**Configuration**\n"
                 "`'config`\nOuvre le panel administrateur et affiche la configuration actuelle.\n"
                 "`'setleaderboard #salon`\nDéfinit le salon du classement permanent.\n"
+                "`'lb [#salon] [day|week|month|all]`\n"
+                "Installe ou déplace le classement permanent avec la période choisie.\n"
+                "`'lb remove` / `'lb refresh`\n"
+                "Retire ou actualise immédiatement le classement permanent.\n"
                 "`'setrecord #salon`\nDéfinit le salon des annonces de records.\n"
                 "`'refresh`\nActualise immédiatement le classement permanent.\n"
                 "`'backup`\nCrée une sauvegarde ZIP de la base de données."

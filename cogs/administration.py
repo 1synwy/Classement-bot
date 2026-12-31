@@ -8,6 +8,7 @@ from discord.ext import commands
 
 from services.backups import create_backup
 from services.bot_hosting import BotHostingError, restart_deployment
+from cogs.leaderboard import LeaderboardConfigurationError
 from views.admin_panel import AdminPanelView
 from views.confirmation import ConfirmationView
 from views.records_view import RecordAnnouncementConfigView
@@ -61,17 +62,29 @@ class AdministrationCog(commands.Cog):
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def setleaderboard(self, ctx: commands.Context, channel: discord.TextChannel) -> None:
-        await self.bot.db.execute(
-            "INSERT OR IGNORE INTO guild_config(guild_id) VALUES (?)", (ctx.guild.id,)
-        )
-        await self.bot.db.execute(
-            "UPDATE guild_config SET leaderboard_channel_id=?,leaderboard_message_id=NULL WHERE guild_id=?",
-            (channel.id, ctx.guild.id),
-        )
-        await ctx.send(f"Salon du classement défini sur {channel.mention}.")
         leaderboard = self.bot.get_cog("LeaderboardCog")
-        if leaderboard:
-            await leaderboard.refresh_guild(ctx.guild)
+        if leaderboard is None:
+            await ctx.send("Le service de classement n'est pas disponible.")
+            return
+        try:
+            updated = await leaderboard.configure_leaderboard(
+                ctx.guild, channel
+            )
+        except LeaderboardConfigurationError as error:
+            await ctx.send(
+                str(error), allowed_mentions=discord.AllowedMentions.none()
+            )
+            return
+        except aiosqlite.Error:
+            log.exception("Impossible de configurer le classement permanent.")
+            await ctx.send("Le classement permanent n'a pas pu être configuré.")
+            return
+        message = (
+            f"Salon du classement défini sur **#{channel.name}**."
+            if updated
+            else "Le salon est configuré, mais le classement n'a pas pu être publié."
+        )
+        await ctx.send(message, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="setrecord")
     @commands.guild_only()
