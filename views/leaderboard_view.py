@@ -33,6 +33,12 @@ MONTHS = (
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 )
 PODIUM_EMOJI_PREFIXES = {"first": "", "second": "", "third": ""}
+STATIC_TITLE_EMOJI = "<:Podium:1588348811712139324>"
+STATIC_PODIUM_EMOJIS = (
+    "<:Medal1:1588349254689100000>",
+    "<:Medal2:1588349293067243533>",
+    "<:Medal3:1588349328718700614>",
+)
 REFRESH_COOLDOWN = 5.0
 _refresh_lock = asyncio.Lock()
 _refresh_times: dict[tuple[int, int], float] = {}
@@ -421,7 +427,7 @@ class LeaderboardView(discord.ui.LayoutView):
         count = len(self.rows)
         panel.add_item(
             discord.ui.TextDisplay(
-                "## Classement vocal\n"
+                f"## {STATIC_TITLE_EMOJI} Classement vocal\n"
                 f"**{_period_title(self.period)}** ・ `{count} "
                 f"{'participant' if count == 1 else 'participants'}`"
             )
@@ -441,7 +447,8 @@ class LeaderboardView(discord.ui.LayoutView):
             panel.add_item(
                 discord.ui.Section(
                     discord.ui.TextDisplay(
-                        f"`{position:02d}` **<@{user_id}>**\n"
+                        f"`{position:02d}` "
+                        f"{STATIC_PODIUM_EMOJIS[position - 1]} **<@{user_id}>**\n"
                         f"-# ⤷ {_format_duration_words(seconds)}"
                     ),
                     accessory=discord.ui.Thumbnail(avatar_url),

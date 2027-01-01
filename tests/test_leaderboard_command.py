@@ -54,11 +54,15 @@ def test_permanent_lb_is_static_and_shows_only_ten_of_all_ranked_members() -> No
         for child in children
     )
     assert "**Hebdomadaire** ・ `13 participants`" in rendered
+    assert "<:Podium:1588348811712139324> Classement vocal" in rendered
     assert "⤷ Temps cumulé : `91h 0m`" in rendered
-    assert "`01` **<@1>**" in rendered
+    assert (
+        "`01` <:Medal1:1588349254689100000> **<@1>**"
+        in rendered
+    )
     assert "-# ⤷ 1 heure" in rendered
-    assert "`02` **<@2>**" in rendered
-    assert "`03` **<@3>**" in rendered
+    assert "`02` <:Medal2:1588349293067243533> **<@2>**" in rendered
+    assert "`03` <:Medal3:1588349328718700614> **<@3>**" in rendered
     assert "`04` <@4> ⤷ `4h 00m 00s`" in rendered
     assert "`10` <@10>" in rendered
     assert "`11` " not in rendered
